@@ -38,6 +38,18 @@ for (const storedLogin of [false, true]) {
     `real session cleanup preserves results with ${storedLogin ? "separate login storage" : "explicit-token isolation"}`,
     { timeout: 60_000 },
     async (t) => {
+      const { CopilotClient } = await import("@github/copilot-sdk");
+      const sessions = new Map();
+      const createSession = CopilotClient.prototype.createSession;
+      t.mock.method(
+        CopilotClient.prototype,
+        "createSession",
+        async function (config) {
+          const session = await createSession.call(this, config);
+          sessions.set(config.model, session);
+          return session;
+        },
+      );
       const home = fs.mkdtempSync(path.join(os.tmpdir(), "pwfa-test-home-"));
       const sentinel = path.join(home, "preserve.txt");
       fs.writeFileSync(sentinel, "Existing login configuration");
@@ -101,6 +113,13 @@ for (const storedLogin of [false, true]) {
                     apiKey: "synthetic",
                   },
                 });
+                const runtimeSession = sessions.get(model);
+                await runtimeSession.rpc.tools.initializeAndValidate();
+                assert.deepEqual(
+                  (await runtimeSession.rpc.tools.getCurrentMetadata()).tools,
+                  [],
+                  "Neither authentication mode may expose model tools",
+                );
                 const state = path.join(roots[0], "session-state");
                 assert.ok(
                   fs
@@ -133,3 +152,30 @@ for (const storedLogin of [false, true]) {
     },
   );
 }
+
+test(
+  "stored Copilot login authenticates through the bundled runtime",
+  {
+    skip: process.env.PWFA_TEST_STORED_LOGIN !== "1",
+    timeout: 60_000,
+  },
+  async () => {
+    for (const name of ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"])
+      assert.ok(!process.env[name]?.trim(), `${name} would override stored login`);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    try {
+      await usingClient(
+        { allowStoredLogin: true },
+        async (_client, sdk) => {
+          const auth = await sdk.getAuthStatus();
+          assert.equal(auth.isAuthenticated, true, "Stored login must be usable");
+          assert.match(auth.authType, /^(user|gh-cli)$/);
+        },
+        controller.signal,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+);

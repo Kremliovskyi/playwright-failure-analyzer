@@ -1,6 +1,6 @@
 {
   "name": "@andrii_kremlovskyi/playwright-failure-analyzer",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Evidence-based Playwright failure analysis with GitHub Copilot, for local tools and CI",
   "license": "MIT",
   "type": "commonjs",
@@ -39,7 +39,7 @@
   ],
   "dependencies": {
     "@andrii_kremlovskyi/playwright-traces-reader": "4.2.8",
-    "@github/copilot-sdk": "1.0.14"
+    "@github/copilot-sdk": "1.0.29"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

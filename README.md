@@ -123,6 +123,11 @@ login; the package never starts an interactive login or stores a supplied token.
 Explicit `allowStoredLogin: false` is available for headless library consumers.
 
 The SDK reads local CLI credentials independently of VS Code's sign-in.
+Stored-login authentication enables the runtime's OS credential-store access,
+including macOS Keychain. Explicit/environment tokens retain the SDK's empty
+mode and do not read local login storage. Both paths use the same tool-free,
+isolated analysis sessions; signing in does not enable instructions, plugins,
+skills, hooks, telemetry, or persistent embedding caches.
 On Windows, the isolated runtime preserves both `PATH` and `PATHEXT` so it can
 discover `gh.exe` and reuse GitHub CLI authentication.
 
@@ -465,6 +470,17 @@ and separate local-login storage. They use synthetic credentials and an inert
 loopback provider, verify temporary-state cleanup, and make no model inference
 requests. No real reports or credentials belong in fixtures.
 
+After signing in with Copilot CLI or GitHub CLI, opt into the stored-login
+integration check (no inference calls):
+
+```sh
+PWFA_TEST_STORED_LOGIN=1 node --test tests/runtime.test.js
+```
+
+In PowerShell, set `$env:PWFA_TEST_STORED_LOGIN = "1"` before running the same
+`node --test` command. Unset token environment variables first: this check must
+exercise stored credentials, not an explicit token.
+
 Release checks cover Windows (Node 22) and Linux (Node 24), including independent
 tarball installation, CommonJS/ESM imports, declarations, the executable, and
 owned process-tree shutdown. The declared engine range follows dependency
@@ -472,10 +488,11 @@ requirements; every Node version and processor architecture has not been tested.
 Live small/big-model inference through the packaged SDK still requires a separate
 target-environment smoke test before production use.
 
-The SDK is deliberately pinned to 1.0.14: its supported Zod range can resolve a
-patched release, whereas SDK 1.0.28 pins vulnerable Zod 4.3.6. The lockfile records
-the tested resolution. Recheck audit and runtime compatibility when upgrading;
-do not use a library-local override as a supposed fix for downstream consumers.
+The SDK is pinned to 1.0.29, bundling runtime 1.0.107 for current stored-login
+compatibility and Zod 4.6.7. No global CLI path or platform-specific runtime
+override is required. The lockfile records the tested resolution. Recheck audit,
+stored-login authentication, and session isolation when upgrading; do not use a
+library-local override as a supposed fix for downstream consumers.
 
 Only `dist/`, this README, the MIT license, and npm's package manifest are
 published. The planning document, tests, local caches, and tarballs are excluded.

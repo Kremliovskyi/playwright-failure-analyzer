@@ -42,9 +42,18 @@ export const evidenceSessionConfig = (model: string): SessionConfig => ({
   skipCustomInstructions: true,
   enableOnDemandInstructionDiscovery: false,
   enableSkills: false,
+  includedBuiltinSkills: [],
   enableFileHooks: false,
   enableHostGitOperations: false,
   enableSessionStore: false,
+  enableSessionTelemetry: false,
+  enableExperimentalMode: false,
+  customAgentsLocalOnly: true,
+  coauthorEnabled: false,
+  manageScheduleEnabled: false,
+  skipEmbeddingRetrieval: true,
+  embeddingCacheStorage: "in-memory",
+  mcpOAuthTokenStorage: "in-memory",
   mcpServers: {},
   pluginDirectories: [],
   infiniteSessions: { enabled: false },
@@ -97,6 +106,25 @@ export function runtimeEnvironment(
   );
 }
 
+export function runtimeOptions(
+  auth: ReturnType<typeof resolveAuthentication>,
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+): CopilotClientOptions {
+  return {
+    ...auth,
+    // Empty mode disables OS credential storage, even with useLoggedInUser.
+    // Session isolation is explicit in evidenceSessionConfig for both modes.
+    mode: auth.useLoggedInUser ? "copilot-cli" : "empty",
+    workingDirectory: root,
+    baseDirectory: auth.useLoggedInUser
+      ? env.COPILOT_HOME || path.join(os.homedir(), ".copilot")
+      : root,
+    env: runtimeEnvironment(env),
+    logLevel: "none",
+  };
+}
+
 export async function usingClient<T>(
   authentication: AuthenticationOptions,
   callback: (
@@ -121,15 +149,8 @@ export async function usingClient<T>(
     path.join(os.tmpdir(), "playwright-failure-analyzer-"),
   );
   const options: CopilotClientOptions = {
-    ...auth,
+    ...runtimeOptions(auth, root),
     connection: RuntimeConnection.forStdio(),
-    mode: "empty",
-    workingDirectory: root,
-    baseDirectory: auth.useLoggedInUser
-      ? process.env.COPILOT_HOME || path.join(os.homedir(), ".copilot")
-      : root,
-    env: runtimeEnvironment(),
-    logLevel: "none",
   };
   const sdk = new CopilotClient(options);
   let forced: Promise<void> | undefined;
@@ -152,6 +173,8 @@ export async function usingClient<T>(
             workingDirectory: root,
             configDirectory: root,
           });
+          if (auth.useLoggedInUser)
+            await session.rpc.options.update({ installedPlugins: [] });
           return {
             sendAndWait: async (message, timeout) => {
               assertNotAborted(signal);

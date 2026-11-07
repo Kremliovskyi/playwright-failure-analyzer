@@ -68,7 +68,7 @@ test("full report pipeline prepares, analyzes and writes portable evidence witho
   );
   assert.deepEqual(saved, result);
   assert.equal(saved.artifacts.manifest, "index.json");
-  assert.equal(saved.versions.sdk, "1.0.14");
+  assert.equal(saved.versions.sdk, "1.0.29");
   assert.ok(
     fs.existsSync(path.join(result.runDir, result.artifacts.groupedAnalysis)),
   );
