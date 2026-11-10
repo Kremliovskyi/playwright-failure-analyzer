@@ -333,6 +333,7 @@ failure-analysis/
     analysis-result.json
     summary.md
     grouped-analysis.md
+    final-analysis.md       # optional, written later by a review/comparison consumer
     <attempt>/
       failure.json
       error.md
