@@ -435,27 +435,6 @@ secrets and deployment permissions out of the analysis job. Retain the original
 test failure. Authentication/model access must be smoke-tested with the installed
 SDK in the target organization; the unit suite does not make billable requests.
 
-## Data handling and limitations
-
-**Evidence is not automatically redacted.** Error Markdown, test source,
-page content, and selected network data are sent to GitHub Copilot. Obtain
-approval for the report content before using real regression reports. Restrict
-artifact access/retention. Do not paste raw evidence into public workflow
-summaries. The model can only infer causes supported by supplied evidence.
-
-Sessions expose no tools, skip repository instructions/skills/hooks, disable
-configuration discovery, and run in an isolated working directory. This limits
-agent actions; it does not make sensitive evidence safe to disclose. BYOK/provider
-environment overrides are not forwarded to the owned runtime.
-
-Session state stays in an owned temporary configuration directory, which is
-removed after the sessions disconnect and the runtime stops. Local login
-configuration is kept separate and is not deleted during analysis cleanup.
-
-Screenshots can be extracted for human inspection, but are not automatically
-submitted for visual analysis. Global setup/infrastructure errors and failures
-without trace evidence are not diagnosed by a report-only model fallback.
-
 ## Development and publishing
 
 ```sh

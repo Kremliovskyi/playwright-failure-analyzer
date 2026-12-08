@@ -20,7 +20,7 @@ const help = `Usage:
   playwright-failure-analyzer --help | --version
 
 Credentials: COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN, then local login.
-CI disables stored-login fallback. Evidence is not automatically redacted.
+CI disables stored-login fallback.
 Exit: 0 complete (possibly with warnings)/no failures, 1 fatal error, 2 partial, 130/143 cancelled.
 Optional grouping evidence failure alone is a warning; provisional grouping is retained.
 `;
